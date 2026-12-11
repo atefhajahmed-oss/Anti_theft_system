@@ -1,0 +1,7 @@
+../Core/Src/app_fsm.c:57:13:led	1
+../Core/Src/app_fsm.c:62:13:set_state	1
+../Core/Src/app_fsm.c:82:13:apply_confirm	7
+../Core/Src/app_fsm.c:161:13:on_msg	10
+../Core/Src/app_fsm.c:178:6:app_fsm_init	1
+../Core/Src/app_fsm.c:184:13:update_leds	8
+../Core/Src/app_fsm.c:202:6:app_fsm_process	23

@@ -1,0 +1,507 @@
+PROJET ANTI-THEFT CONNECTÉ Document de présentation technique et guide
+global Version d’architecture : deux STM32 B-L475E-IOT01A2 — sans ESP32
+
+====================================================================== 1.
+OBJECTIF GÉNÉRAL
+======================================================================
+
+Le projet consiste à réaliser un système anti-intrusion et de suivi basé
+sur deux cartes de développement STM32 B-L475E-IOT01A2 :
+
+-   Carte COMMANDE : installée du côté de l’utilisateur. Elle surveille
+    la liaison Bluetooth Low Energy (BLE) avec la carte véhicule et
+    signale une perte de connexion.
+-   Carte VÉHICULE : installée sur le prototype de véhicule. Elle
+    acquiert les données des capteurs, reçoit les informations GPS et
+    transmet les données au système distant.
+
+Les deux cartes utilisent leurs interfaces intégrées : - BLE SPBTLE-RF
+pour la communication locale entre les deux cartes. - Wi-Fi ISM43362
+pour accéder au réseau et communiquer avec un broker MQTT.
+
+Un dashboard HTML se connecte au broker MQTT par WebSocket pour afficher
+l’état du système, les alertes, les capteurs et la position GPS.
+
+IMPORTANT : aucun ESP32 n’est utilisé dans cette architecture. Les
+anciens passages qui décrivent un ESP32, une liaison UART STM32–ESP32 ou
+un pont MQTT par ESP32 ne s’appliquent plus.
+
+======================================================================
+2. ARCHITECTURE GLOBALE
+======================================================================
+
+                    UTILISATEUR
+                         |
+                    Dashboard HTML
+                         |
+                 MQTT sur WebSocket
+                         |
+                    Broker MQTT
+                    /          \
+             Wi-Fi /            \ Wi-Fi
+                  /              \
+       STM32 COMMANDE          STM32 VÉHICULE
+       B-L475E-IOT01A2         B-L475E-IOT01A2
+             |                       |
+        BLE Central  <----------> BLE Peripheral
+                                     |
+                         +-----------+-----------+
+                         |           |           |
+                      Capteurs      GPS       Sorties
+                      DHT11       NEO-6M    LED / charge
+                      MQ-2
+                      KY-026
+                      SW-420
+                      PIR
+
+Flux local : - La carte COMMANDE agit comme BLE Central. - La carte
+VÉHICULE agit comme BLE Peripheral. - Les deux cartes échangent les
+informations nécessaires à la surveillance de la liaison.
+
+Flux réseau : - Chaque STM32 utilise son Wi-Fi intégré pour se connecter
+au réseau. - Chaque STM32 publie et reçoit les messages MQTT selon son
+rôle. - Le dashboard HTML s’abonne aux topics MQTT et publie les
+commandes autorisées.
+
+Le broker MQTT sert de point de communication entre les cartes et le
+dashboard. Il ne remplace pas la logique de sécurité exécutée sur les
+STM32.
+
+======================================================================
+3. MATÉRIEL PRINCIPAL
+======================================================================
+
+3.1 Cartes de développement
+
+Deux cartes STM32 B-L475E-IOT01A2 sont utilisées.
+
+Carte COMMANDE : - STM32L475. - Module BLE intégré SPBTLE-RF. - Module
+Wi-Fi intégré ISM43362. - Bouton utilisateur et LEDs disponibles sur la
+carte. - Rôle : surveillance BLE, gestion des états et communication
+MQTT.
+
+Carte VÉHICULE : - STM32L475. - Module BLE intégré SPBTLE-RF. - Module
+Wi-Fi intégré ISM43362. - Interfaces UART pour le GPS. - Entrées GPIO et
+ADC pour les capteurs. - Rôle : acquisition des capteurs, GPS, état du
+véhicule et communication MQTT.
+
+3.2 Capteurs prévus sur la carte VÉHICULE
+
+Le document de conception initial indique les capteurs suivants :
+
+-   DHT11 : mesure de température et d’humidité.
+-   MQ-2 : mesure analogique liée à la fumée/gaz ; nécessite
+    calibration.
+-   KY-026 : détection de flamme.
+-   SW-420 : détection de vibration/choc.
+-   HC-SR501 PIR : détection de mouvement.
+-   GPS NEO-6M : acquisition de latitude, longitude et informations de
+    position.
+
+Les broches proposées dans l’ancien document sont PC0 à PC5. Elles ne
+doivent pas être considérées comme validées automatiquement pour la
+version finale. Il faut les vérifier dans le fichier .ioc, dans CubeMX
+et dans le schéma de la carte. Il faut aussi vérifier les broches
+réservées par les périphériques intégrés, notamment SPI3, BLE et Wi-Fi.
+
+Règles électriques : - Ne jamais appliquer 5 V directement sur une
+entrée STM32 non tolérante au 5 V. - Vérifier la tension logique de
+sortie de chaque module. - Relier les masses des modules et de la carte
+lorsqu’une interface filaire l’exige. - Alimenter les modules selon
+leurs spécifications. - Pour le MQ-2, adapter sa sortie analogique à la
+plage ADC de la STM32 et calibrer le seuil. - Vérifier la consommation
+et la stabilité de l’alimentation avant les essais.
+
+3.3 Sorties de démonstration
+
+Pour les tests, utiliser une LED ou une charge basse tension de
+laboratoire comme sortie de démonstration. Le document ne prévoit pas de
+raccordement à un circuit de démarrage ou d’allumage d’un véhicule réel.
+
+======================================================================
+4. RÔLE DÉTAILLÉ DES DEUX CARTES
+======================================================================
+
+4.1 Carte COMMANDE
+
+Fonctions prévues : 1. Initialiser la carte et ses périphériques. 2.
+Initialiser le BLE en mode Central. 3. Rechercher et se connecter à la
+carte VÉHICULE. 4. Surveiller la connexion BLE. 5. Détecter une perte de
+liaison selon une temporisation configurée. 6. Passer à l’état ALERTE si
+la perte dépasse le délai défini. 7. Publier l’état et les alertes sur
+MQTT via le Wi-Fi intégré. 8. Recevoir les messages du dashboard via
+MQTT. 9. Publier les confirmations et changements d’état nécessaires.
+
+La carte COMMANDE ne lit pas directement les capteurs du véhicule. Ces
+mesures sont acquises par la carte VÉHICULE.
+
+4.2 Carte VÉHICULE
+
+Fonctions prévues : 1. Initialiser les périphériques. 2. Initialiser le
+BLE en mode Peripheral. 3. Rendre le service BLE disponible à la carte
+COMMANDE. 4. Lire les capteurs périodiquement. 5. Lire les trames GPS
+sur l’UART configuré. 6. Construire les messages de télémétrie. 7.
+Publier les mesures, événements, états et positions GPS sur MQTT. 8.
+Recevoir les messages MQTT nécessaires au scénario. 9. Publier les
+changements d’état et les résultats des commandes.
+
+Les acquisitions doivent être organisées pour éviter de bloquer
+inutilement la boucle principale. Les lectures de capteurs, le BLE, le
+Wi-Fi et MQTT doivent être traités de façon coordonnée.
+
+======================================================================
+5. COMMUNICATION BLE ENTRE LES STM32
+======================================================================
+
+Le BLE est utilisé pour la liaison locale de surveillance.
+
+Rôles : - COMMANDE : Central. - VÉHICULE : Peripheral.
+
+Principe : 1. La carte VÉHICULE démarre son service BLE et devient
+détectable. 2. La carte COMMANDE recherche le périphérique attendu. 3.
+La carte COMMANDE établit la connexion. 4. Les cartes échangent un
+message de présence ou un état périodique. 5. La carte COMMANDE
+surveille la disponibilité de la liaison. 6. Si la connexion est perdue
+au-delà de la durée configurée, elle déclenche l’état ALERTE.
+
+Le délai de 3 secondes apparaît dans le scénario initial comme valeur de
+conception. Il doit être validé avec les paramètres BLE réels, notamment
+l’intervalle de connexion et le délai de supervision.
+
+Attention à la plateforme B-L475E-IOT01A2 : les fonctions radio reposent
+sur les composants et pilotes ST associés. Il faut utiliser les versions
+compatibles des packs ST et vérifier la gestion des ressources SPI et
+des interruptions. Le BLE et le Wi-Fi doivent être intégrés avec leurs
+pilotes réels ; une fonction provisoire ou un stub ne constitue pas une
+communication opérationnelle.
+
+======================================================================
+6. WI-FI INTÉGRÉ ET MQTT
+======================================================================
+
+Aucun ESP32 n’est placé entre la STM32 et le broker.
+
+Chaque carte utilise le module Wi-Fi ISM43362 intégré pour : 1.
+rejoindre un point d’accès Wi-Fi ; 2. obtenir une connectivité IP ; 3.
+établir une connexion au broker MQTT ; 4. publier les données
+correspondant à son rôle ; 5. s’abonner aux topics dont elle a besoin ;
+6. traiter les messages reçus.
+
+Le firmware STM32 doit contenir ou intégrer : - le pilote Wi-Fi ST
+correspondant au module ISM43362 ; - la couche réseau compatible ; - le
+client MQTT ; - la gestion de reconnexion ; - les fonctions de
+publication et d’abonnement ; - la gestion des erreurs et des délais
+d’attente.
+
+Le nom exact des API dépend des versions des packs et bibliothèques ST
+installés. Il ne faut pas remplacer ces API par des fonctions fictives
+ou des retours constants de succès.
+
+Limite du Wi-Fi : Le système ne peut transmettre des données que
+lorsqu’une connexion Wi-Fi utilisable est disponible. Un réseau Wi-Fi
+domestique ne couvre pas une zone géographique étendue. Pour un suivi
+hors de portée Wi-Fi, une solution de connectivité mobile adaptée serait
+nécessaire ; elle n’est pas incluse dans cette architecture sans ESP32.
+
+======================================================================
+7. ORGANISATION MQTT
+======================================================================
+
+Le broker MQTT relaie les messages entre les deux cartes et le
+dashboard.
+
+Préfixe de topics utilisé dans le document de conception :
+antitheft_x7k2m9/
+
+Topics fonctionnels mentionnés dans le projet : - alert : notification
+d’alerte. - confirm : confirmation de l’événement. - location : position
+GPS. - event : événements des capteurs ou événements système. - sensors
+: mesures des capteurs. - relay_state : état de la sortie de
+démonstration. - cmd : commandes destinées à la carte COMMANDE. -
+cmd_veh : commandes destinées à la carte VÉHICULE. - status : état de la
+carte COMMANDE. - status_veh : état de la carte VÉHICULE. - presence_cmd
+: présence réseau de la carte COMMANDE. - presence_veh : présence réseau
+de la carte VÉHICULE.
+
+Les noms exacts doivent être identiques dans les deux firmwares et dans
+le dashboard. Il faut éviter de conserver des topics de versions
+antérieures qui ne correspondent plus au code.
+
+Exemple de télémétrie capteurs : { “temp”: 24, “hum”: 45, “flame”: 0,
+“smoke”: 312, “shock”: 0, “pir”: 1 }
+
+Exemple de position GPS : { “lat”: 36.8, “lon”: 10.1, “fix”: 1 }
+
+Ces nombres sont des exemples de format, pas des mesures réelles.
+
+Sécurité MQTT : - Un broker public est uniquement adapté à des essais
+non sensibles. - Les topics publics peuvent être observés ou perturbés
+par d’autres utilisateurs. - Ne pas transmettre de secrets, mots de
+passe ou commandes sensibles sur un broker public. - Pour une version de
+démonstration privée, prévoir un broker contrôlé, une authentification
+et TLS lorsque la pile le permet. - Les identifiants et paramètres Wi-Fi
+doivent être configurés localement et ne pas être publiés dans le code
+partagé.
+
+======================================================================
+8. DASHBOARD HTML
+======================================================================
+
+Le dashboard est une interface web qui se connecte au broker MQTT en
+WebSocket.
+
+Fonctions d’affichage prévues : - état général du système ; - état de la
+carte COMMANDE ; - état de la carte VÉHICULE ; - état BLE ; - statut
+Wi-Fi/MQTT ; - température ; - humidité ; - niveau analogique du MQ-2
+; - état de détection de flamme ; - événements de vibration ; -
+détection PIR ; - latitude et longitude GPS ; - historique des
+événements.
+
+Le dashboard peut publier des messages de confirmation ou des commandes
+de test autorisées. Il ne doit pas être considéré comme le contrôleur
+principal : les cartes STM32 restent responsables de la logique
+embarquée.
+
+Le dashboard doit utiliser exactement : - le même broker ; - le même
+port WebSocket ; - le même préfixe de topics ; - les mêmes noms de
+topics ; - les mêmes formats de messages que les firmwares.
+
+Pour les essais, vérifier la disponibilité du broker et de son endpoint
+WebSocket. Le port MQTT TCP et le port MQTT WebSocket ne sont pas
+nécessairement identiques.
+
+======================================================================
+9. SCÉNARIOS DE FONCTIONNEMENT
+======================================================================
+
+Scénario A — Démarrage normal 1. Les deux cartes démarrent. 2. La carte
+VÉHICULE active son BLE Peripheral. 3. La carte COMMANDE se connecte en
+BLE Central. 4. Les deux cartes rejoignent le réseau Wi-Fi configuré. 5.
+Elles se connectent au broker MQTT. 6. Le dashboard reçoit les états et
+les données disponibles. 7. La carte VÉHICULE publie périodiquement les
+mesures de ses capteurs.
+
+Scénario B — Perte de liaison BLE 1. La liaison BLE entre les cartes est
+interrompue. 2. La carte COMMANDE détecte la perte. 3. Elle applique le
+délai de tolérance défini. 4. Si la liaison ne revient pas avant la fin
+du délai, elle passe en ALERTE. 5. Elle publie l’événement d’alerte sur
+MQTT. 6. Le dashboard affiche l’alerte.
+
+Scénario C — Confirmation d’événement 1. L’utilisateur consulte l’alerte
+sur le dashboard. 2. Il confirme l’événement. 3. Le dashboard publie le
+message de confirmation prévu. 4. Les cartes reçoivent le message si
+elles sont connectées au broker. 5. Le système passe à l’état de suivi
+défini dans la machine à états. 6. La carte VÉHICULE publie les
+informations GPS disponibles.
+
+Scénario D — Détection par capteur 1. La carte VÉHICULE acquiert les
+valeurs. 2. Elle compare les mesures aux seuils configurés. 3. Lorsqu’un
+événement est détecté, elle publie une notification. 4. Le dashboard met
+à jour l’affichage et l’historique.
+
+Scénario E — Perte du Wi-Fi ou du broker 1. La carte détecte que le
+réseau ou le broker n’est plus disponible. 2. Elle conserve un état
+local cohérent. 3. Elle tente une reconnexion avec une temporisation. 4.
+Le dashboard indique que la carte ou le broker est hors ligne. 5. Après
+reconnexion, les publications reprennent.
+
+======================================================================
+10. ÉTATS LOGIQUES DU SYSTÈME
+======================================================================
+
+Les états mentionnés dans la conception sont :
+
+NORMAL : - fonctionnement nominal ; - liaison BLE disponible ; -
+publication périodique des états et capteurs.
+
+ALERTE : - perte de la liaison BLE au-delà du délai défini ; -
+publication d’un événement d’alerte ; - notification sur le dashboard.
+
+SUIVI : - état activé après confirmation de l’événement ; - publication
+périodique des informations de position lorsque le GPS fournit un fix
+valide.
+
+FALSE_ALARM : - message ou action de retour à l’état NORMAL, selon la
+machine à états définie dans le firmware.
+
+Les transitions doivent être implémentées et testées dans les machines à
+états des deux projets. Le dashboard ne doit pas inventer une transition
+qui n’existe pas dans les firmwares.
+
+======================================================================
+11. STRUCTURE LOGICIELLE RECOMMANDÉE
+======================================================================
+
+Dans chaque projet STM32CubeIDE, conserver la structure CubeIDE/CubeMX
+existante.
+
+Modules fonctionnels à organiser :
+
+Carte COMMANDE : - main.c : initialisation et boucle principale. -
+app_fsm.c / app_fsm.h : machine à états. - ble_link.c / ble_link.h :
+rôle BLE Central et surveillance de liaison. - net_wifi.c / net_wifi.h :
+connexion Wi-Fi. - mqtt_app.c / mqtt_app.h : connexion MQTT, publication
+et abonnements. - app_log.c / app_log.h : journalisation et
+diagnostic. - configuration : topics, délais, identifiant de dispositif
+et rôle.
+
+Carte VÉHICULE : - main.c : initialisation et boucle principale. -
+app_fsm.c / app_fsm.h : machine à états. - ble_link.c / ble_link.h :
+rôle BLE Peripheral. - sensors.c / sensors.h : acquisition et événements
+capteurs. - gps.c / gps.h : réception et décodage GPS. - net_wifi.c /
+net_wifi.h : connexion Wi-Fi. - mqtt_app.c / mqtt_app.h : publication et
+abonnements MQTT. - app_log.c / app_log.h : journalisation et
+diagnostic. - configuration : broches validées, seuils, topics et
+périodes.
+
+Les noms sont une organisation fonctionnelle proposée à partir des
+modules déjà évoqués. Il faut les adapter à la structure réelle des deux
+projets et éviter de créer des fichiers en double avec les mêmes
+fonctions de callback HAL.
+
+======================================================================
+12. INTÉGRATION DES PILOTES ST
+======================================================================
+
+Avant de considérer le projet comme compilable et fonctionnel,
+identifier précisément : - la version de STM32CubeIDE ; - la version du
+firmware STM32L4 utilisée ; - la version du pack ou middleware BLE ST
+; - la version du pilote Wi-Fi ISM43362 ; - la bibliothèque réseau et le
+client MQTT retenus.
+
+Vérifier ensuite : 1. que le pilote BLE correspond bien au SPBTLE-RF de
+la carte ; 2. que le pilote Wi-Fi correspond bien à l’ISM43362 ; 3. que
+les interruptions et broches de contrôle sont correctement configurées ;
+4. que les ressources SPI partagées sont gérées sans conflit ; 5. que
+les callbacks HAL ne sont définis qu’une seule fois ; 6. que les tâches
+réseau ne bloquent pas l’acquisition des capteurs ; 7. que les
+reconnexions sont gérées ; 8. que les topics et formats JSON
+correspondent au dashboard.
+
+Un stub, une fonction vide ou une fonction qui renvoie toujours « succès
+» sert uniquement à structurer le code. Cela ne prouve pas que le
+matériel radio fonctionne.
+
+======================================================================
+13. ORDRE DE RÉALISATION ET DE TEST
+======================================================================
+
+Étape 1 — Vérification matérielle - Identifier les deux cartes. -
+Vérifier les alimentations. - Vérifier les modules et capteurs. -
+Contrôler les broches disponibles dans CubeMX.
+
+Étape 2 — Compilation des projets de base - Ouvrir chaque projet dans
+STM32CubeIDE. - Vérifier la configuration .ioc. - Compiler sans ajouter
+les fonctions radio. - Corriger les erreurs de compilation initiales.
+
+Étape 3 — Test BLE seul - Configurer VÉHICULE en Peripheral. -
+Configurer COMMANDE en Central. - Vérifier la découverte et la
+connexion. - Vérifier la détection d’une déconnexion et d’une
+reconnexion.
+
+Étape 4 — Test Wi-Fi seul sur chaque carte - Intégrer le pilote ISM43362
+correspondant. - Configurer les paramètres du réseau local. - Vérifier
+l’association au point d’accès. - Vérifier la stabilité de la connexion.
+
+Étape 5 — Test MQTT - Intégrer le client MQTT. - Tester la connexion au
+broker. - Tester une publication. - Tester un abonnement et la réception
+d’un message. - Vérifier les topics exacts.
+
+Étape 6 — Test des capteurs - Ajouter un capteur à la fois. - Vérifier
+les valeurs dans le terminal. - Vérifier leur publication MQTT. -
+Calibrer les seuils dans un environnement de test contrôlé.
+
+Étape 7 — Test GPS - Vérifier la réception UART. - Vérifier le décodage
+des trames. - Ne publier une position comme valide que si le récepteur
+indique un fix valide. - Tester le format attendu par le dashboard.
+
+Étape 8 — Test dashboard - Ouvrir le dashboard HTML. - Configurer le
+broker WebSocket. - Vérifier la connexion. - Vérifier les états,
+capteurs, événements et positions. - Vérifier les commandes de
+démonstration.
+
+Étape 9 — Test du scénario complet - Démarrage NORMAL. - Liaison BLE
+établie. - Perte de liaison simulée. - Déclenchement ALERTE. -
+Confirmation sur le dashboard. - Passage en SUIVI. - Publication des
+données GPS si disponibles. - Retour à NORMAL après la procédure prévue.
+
+Étape 10 — Robustesse - Couper puis rétablir le Wi-Fi. - Redémarrer le
+broker. - Redémarrer séparément chaque carte. - Vérifier les
+reconnexions. - Vérifier que les données invalides ne sont pas
+présentées comme des mesures valides.
+
+======================================================================
+14. LIMITES ET POINTS À VALIDER
+======================================================================
+
+1.  Wi-Fi : la couverture est limitée au réseau disponible. Le Wi-Fi
+    intégré ne fournit pas à lui seul une connectivité mobile à longue
+    distance.
+
+2.  Pilotes ST : les versions exactes doivent être identifiées avant
+    d’écrire l’intégration finale. Les API ne doivent pas être
+    supposées.
+
+3.  Coexistence radio : les ressources SPI et les interruptions des
+    modules intégrés doivent être gérées conformément à la documentation
+    de la carte et des pilotes.
+
+4.  Brochage : les broches PC0 à PC5 citées dans l’ancien document sont
+    des propositions à vérifier dans le projet .ioc et le schéma
+    matériel. Ne pas les considérer comme garanties.
+
+5.  Capteurs : les seuils du MQ-2 et les niveaux actifs des modules
+    doivent être mesurés et calibrés. Les valeurs de démonstration ne
+    sont pas des seuils universels.
+
+6.  GPS : une position n’est exploitable que lorsque le récepteur
+    fournit une solution valide.
+
+7.  Broker public : ne pas y envoyer d’informations sensibles ni de
+    commandes privées.
+
+8.  Sorties : les essais de commande doivent utiliser une LED ou une
+    charge basse tension de laboratoire. Ne pas connecter le prototype à
+    un circuit de démarrage ou d’allumage d’un véhicule réel.
+
+======================================================================
+15. ÉLÉMENTS LIVRABLES DU PROJET
+======================================================================
+
+Le projet complet est organisé autour de ces éléments :
+
+A. Firmware STM32 COMMANDE - BLE Central. - Wi-Fi intégré. - Client
+MQTT. - Machine à états. - Publication et réception des messages.
+
+B. Firmware STM32 VÉHICULE - BLE Peripheral. - Wi-Fi intégré. - Client
+MQTT. - Acquisition capteurs. - Réception GPS. - Machine à états. -
+Sortie de démonstration basse tension.
+
+C. Dashboard HTML - Connexion MQTT WebSocket. - Affichage des états. -
+Affichage des capteurs. - Affichage des événements. - Affichage de la
+position GPS. - Commandes et confirmations de démonstration.
+
+D. Configuration et documentation - Paramètres Wi-Fi locaux. -
+Paramètres broker et WebSocket. - Préfixes et topics MQTT. - Brochage
+vérifié. - Versions des pilotes ST. - Procédure de compilation et de
+test.
+
+======================================================================
+16. CONCLUSION
+======================================================================
+
+Le projet repose sur deux cartes STM32 B-L475E-IOT01A2 qui communiquent
+localement par BLE et accèdent au broker MQTT grâce à leur Wi-Fi
+intégré. La carte VÉHICULE collecte les capteurs et le GPS. La carte
+COMMANDE surveille la liaison BLE et gère les alertes. Le dashboard HTML
+centralise la visualisation et les interactions via MQTT WebSocket.
+
+Aucun ESP32 n’est nécessaire dans cette architecture. Les deux fonctions
+de communication — BLE et Wi-Fi — doivent être assurées par les modules
+intégrés aux cartes STM32 et par leurs pilotes ST compatibles.
+
+Le système doit être validé progressivement : BLE, Wi-Fi, MQTT,
+capteurs, GPS, dashboard, puis scénario complet. Tant que les pilotes
+radio réels, le brochage et les versions logicielles ne sont pas
+validés, le document décrit l’architecture et le plan d’intégration, pas
+une preuve que le firmware final est déjà opérationnel.

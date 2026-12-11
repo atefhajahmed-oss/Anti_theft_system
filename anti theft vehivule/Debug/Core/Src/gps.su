@@ -1,0 +1,12 @@
+../Core/Src/gps.c:8:6:gps_format_json	80	static
+../Core/Src/gps.c:54:6:gps_rx_cplt	24	static
+../Core/Src/gps.c:63:6:gps_rx_error	16	static
+../Core/Src/gps.c:68:12:hexval	16	static
+../Core/Src/gps.c:76:13:checksum_ok	32	static
+../Core/Src/gps.c:88:13:parse_coord	64	static
+../Core/Src/gps.c:112:13:parse_line	96	static
+../Core/Src/gps.c:136:6:gps_init	8	static
+../Core/Src/gps.c:143:6:gps_process	16	static
+../Core/Src/gps.c:159:6:gps_get_fix	16	static
+../Core/Src/gps.c:165:10:gps_nmea_count	4	static
+../Core/Src/gps.c:166:10:gps_bad_count	4	static

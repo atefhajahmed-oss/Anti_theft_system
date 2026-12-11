@@ -1,0 +1,11 @@
+../Drivers/CMSIS/Include/core_cm4.h:1679:22:__NVIC_EnableIRQ	16	static,ignoring_inline_asm
+../Drivers/CMSIS/Include/core_cm4.h:1717:22:__NVIC_DisableIRQ	16	static,ignoring_inline_asm
+../Core/Src/net_wifi.c:27:13:resolve	48	static
+../Core/Src/net_wifi.c:40:6:net_wifi_init	40	static
+../Core/Src/net_wifi.c:55:6:net_wifi_process	40	static
+../Core/Src/net_wifi.c:81:6:net_wifi_is_up	4	static
+../Core/Src/net_wifi.c:82:6:net_wifi_mark_down	8	static
+../Core/Src/net_wifi.c:84:6:net_tcp_open	32	static
+../Core/Src/net_wifi.c:97:6:net_tcp_close	8	static
+../Core/Src/net_wifi.c:106:5:net_tcp_send	32	static
+../Core/Src/net_wifi.c:116:5:net_tcp_recv	40	static

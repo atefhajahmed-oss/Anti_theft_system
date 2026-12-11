@@ -1,0 +1,12 @@
+../Core/Src/hci_tl_interface.c:30:13:bus_take	24	static,ignoring_inline_asm
+../Core/Src/hci_tl_interface.c:44:13:bus_give	16	static
+../Core/Src/hci_tl_interface.c:54:13:spi_xfer	32	static
+../Core/Src/hci_tl_interface.c:60:9:HCI_TL_SPI_Init	16	static
+../Core/Src/hci_tl_interface.c:70:9:HCI_TL_SPI_DeInit	4	static
+../Core/Src/hci_tl_interface.c:75:9:HCI_TL_SPI_Reset	8	static
+../Core/Src/hci_tl_interface.c:85:9:HCI_TL_SPI_Receive	48	static
+../Core/Src/hci_tl_interface.c:112:9:HCI_TL_SPI_Send	56	static
+../Core/Src/hci_tl_interface.c:141:16:IsDataAvailable	8	static
+../Core/Src/hci_tl_interface.c:146:16:get_tick	8	static
+../Core/Src/hci_tl_interface.c:148:6:hci_tl_lowlevel_init	40	static
+../Core/Src/hci_tl_interface.c:160:6:hci_tl_lowlevel_isr	8	static

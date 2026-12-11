@@ -1,0 +1,7 @@
+../Core/Src/app_fsm.c:31:13:led	16	static
+../Core/Src/app_fsm.c:36:13:set_state	16	static
+../Core/Src/app_fsm.c:44:13:on_msg	16	static
+../Core/Src/app_fsm.c:59:6:app_fsm_init	8	static
+../Core/Src/app_fsm.c:66:20:evt_name	16	static
+../Core/Src/app_fsm.c:77:13:publish_events	128	static
+../Core/Src/app_fsm.c:95:6:app_fsm_process	320	static

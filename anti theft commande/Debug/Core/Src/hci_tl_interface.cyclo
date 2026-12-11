@@ -1,0 +1,12 @@
+../Core/Src/hci_tl_interface.c:31:13:bus_take	5
+../Core/Src/hci_tl_interface.c:45:13:bus_give	3
+../Core/Src/hci_tl_interface.c:55:13:spi_xfer	1
+../Core/Src/hci_tl_interface.c:61:9:HCI_TL_SPI_Init	2
+../Core/Src/hci_tl_interface.c:76:9:HCI_TL_SPI_DeInit	1
+../Core/Src/hci_tl_interface.c:81:9:HCI_TL_SPI_Reset	1
+../Core/Src/hci_tl_interface.c:91:9:HCI_TL_SPI_Receive	4
+../Core/Src/hci_tl_interface.c:118:9:HCI_TL_SPI_Send	5
+../Core/Src/hci_tl_interface.c:147:16:IsDataAvailable	1
+../Core/Src/hci_tl_interface.c:152:16:get_tick	1
+../Core/Src/hci_tl_interface.c:154:6:hci_tl_lowlevel_init	1
+../Core/Src/hci_tl_interface.c:166:6:hci_tl_lowlevel_isr	3

@@ -1,0 +1,13 @@
+../Core/Src/mqtt_app.c:16:6:mqtt_app_set_callback	1
+../Core/Src/mqtt_app.c:37:12:rd	6
+../Core/Src/mqtt_app.c:51:12:read_packet	3
+../Core/Src/mqtt_app.c:62:13:wait_packet	4
+../Core/Src/mqtt_app.c:73:13:drop	1
+../Core/Src/mqtt_app.c:81:13:connect_sequence	14
+../Core/Src/mqtt_app.c:135:6:mqtt_app_init	1
+../Core/Src/mqtt_app.c:141:6:mqtt_app_is_connected	1
+../Core/Src/mqtt_app.c:143:13:publish	4
+../Core/Src/mqtt_app.c:157:6:mqtt_app_publish	1
+../Core/Src/mqtt_app.c:158:6:mqtt_app_publish_retained	1
+../Core/Src/mqtt_app.c:160:13:poll_incoming	13
+../Core/Src/mqtt_app.c:188:6:mqtt_app_process	15

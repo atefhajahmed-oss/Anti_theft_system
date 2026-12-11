@@ -1,0 +1,4 @@
+../Core/Src/net_sim.c:314:6:sms_send	16	static
+../Core/Src/net_sim.c:315:6:sms_receive	24	static
+../Core/Src/net_sim.c:316:6:sim_rx_cplt	16	static
+../Core/Src/net_sim.c:317:6:sim_rx_error	16	static

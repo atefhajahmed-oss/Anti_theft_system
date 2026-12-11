@@ -1,0 +1,15 @@
+../Core/Src/sensors.c:42:13:dwt_init	1
+../Core/Src/sensors.c:48:24:cyc_per_us	1
+../Core/Src/sensors.c:51:16:dht_wait	3
+../Core/Src/sensors.c:61:13:dht_read_bits	11
+../Core/Src/sensors.c:84:13:adc_init	4
+../Core/Src/sensors.c:128:13:adc_read	5
+../Core/Src/sensors.c:143:6:EXTI2_IRQHandler	2
+../Core/Src/sensors.c:151:13:din	1
+../Core/Src/sensors.c:156:13:raise	4
+../Core/Src/sensors.c:164:6:sensors_init	2
+../Core/Src/sensors.c:194:6:sensors_process	26
+../Core/Src/sensors.c:249:6:sensors_get	1
+../Core/Src/sensors.c:251:6:sensors_clear_latched	1
+../Core/Src/sensors.c:257:9:sensors_take_events	1
+../Core/Src/sensors.c:264:6:sensors_format_json	4

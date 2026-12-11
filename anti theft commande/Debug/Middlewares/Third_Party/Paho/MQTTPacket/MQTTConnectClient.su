@@ -1,0 +1,6 @@
+../Middlewares/Third_Party/Paho/MQTTPacket/MQTTConnectClient.c:27:5:MQTTSerialize_connectLength	32	static
+../Middlewares/Third_Party/Paho/MQTTPacket/MQTTConnectClient.c:58:5:MQTTSerialize_connect	48	static
+../Middlewares/Third_Party/Paho/MQTTPacket/MQTTConnectClient.c:132:5:MQTTDeserialize_connack	56	static
+../Middlewares/Third_Party/Paho/MQTTPacket/MQTTConnectClient.c:173:5:MQTTSerialize_zero	40	static
+../Middlewares/Third_Party/Paho/MQTTPacket/MQTTConnectClient.c:203:5:MQTTSerialize_disconnect	16	static
+../Middlewares/Third_Party/Paho/MQTTPacket/MQTTConnectClient.c:215:5:MQTTSerialize_pingreq	16	static

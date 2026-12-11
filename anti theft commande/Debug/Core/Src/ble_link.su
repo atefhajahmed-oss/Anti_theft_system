@@ -1,0 +1,5 @@
+../Core/Src/ble_link.c:45:13:start	48	static
+../Core/Src/ble_link.c:66:13:user_notify	40	static
+../Core/Src/ble_link.c:112:6:ble_link_init	48	static
+../Core/Src/ble_link.c:143:6:ble_link_process	8	static
+../Core/Src/ble_link.c:156:6:ble_link_is_connected	4	static
